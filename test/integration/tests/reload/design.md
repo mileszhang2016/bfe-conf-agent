@@ -66,8 +66,8 @@
 
 ### 4.6 CA-RL-006：TestReload_ReloadFileSubPath
 
-1. 预置 `mod_ai_token_auth` v1，配置 `ReloadFile = "token_rule.data"`。
-2. 断言 BFE reload 请求的 `path` 参数指向版本目录下的 `token_rule.data` 子文件，且 `mod_ai_token_auth.conf` 已通过 `CopyFiles` 继承。
+1. 预置 `server_data_conf` v1，配置 `ReloadFile = "route_rule.data"`。
+2. 断言 BFE reload 请求的 `path` 参数指向版本目录下的 `route_rule.data` 子文件，且 `name_conf.data` 已通过 `CopyFiles` 继承。
 
 ## 5. 运行方式
 

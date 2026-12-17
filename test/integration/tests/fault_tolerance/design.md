@@ -42,9 +42,9 @@
 - **步骤**：启动 Agent，等待 `mod_b` 完成 reload。
 - **断言**：`mod_b` 成功切换至 v2 目录，`mod_a` 保持 v1 不受影响。
 
-## 4. 与 AI Gateway 分支自愈测试的差异说明
+## 4. 版本目录管理约定
 
-参考项目 `ai-gateway-route/conf-agent` 的 `selfheal` 测试依赖其特有的 `.conf-agent-version` 标记、`VersionKeepCount` 多版本保留以及版本撞名保护机制。当前 `bfe-conf-agent` 尚未实现上述机制（切换成功即删除旧目录），因此本目录仅针对 `bfe-conf-agent` 已有代码契约设计用例。
+当前 `bfe-conf-agent` 在 BFE 热加载成功并切换符号链接后，会立即删除上一个版本目录（仅保留当前激活版本，无 `.conf-agent-version` 标记或多版本保留配置），因此本目录仅针对 `bfe-conf-agent` 已有代码契约设计用例。
 
 ## 5. 运行方式
 

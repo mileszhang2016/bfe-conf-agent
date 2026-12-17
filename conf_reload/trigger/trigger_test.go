@@ -45,7 +45,7 @@ func TestTrigger_TriggerBFEReload(t *testing.T) {
 		{
 			name:             "success_with_reload_file",
 			BFEReloadTimeout: time.Second,
-			reloadFile:       "token_rule.data",
+			reloadFile:       "route_rule.data",
 			rps:              `{"error":""}`,
 		},
 		{

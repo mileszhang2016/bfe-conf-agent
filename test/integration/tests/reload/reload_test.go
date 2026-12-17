@@ -275,7 +275,7 @@ func TestReload_ExtraFileTask(t *testing.T) {
 
 func TestReload_ReloadFileSubPath(t *testing.T) {
 	root := t.TempDir()
-	module := "mod_ai_token_auth"
+	module := "server_data_conf"
 	confDir := filepath.Join(root, module)
 	v1 := "20260101120000"
 	v2 := "20260101120001"
@@ -288,21 +288,21 @@ func TestReload_ReloadFileSubPath(t *testing.T) {
 	require.NoError(t, err)
 
 	testutil.InitActiveDir(t, confDir, v1, map[string][]byte{
-		"token_rule.data":        []byte(fmt.Sprintf(`{"Version":%q}`, v1)),
-		"mod_ai_token_auth.conf": []byte("[mod_ai_token_auth]\n"),
+		"route_rule.data": []byte(fmt.Sprintf(`{"Version":%q}`, v1)),
+		"name_conf.data":  []byte("name-conf"),
 	})
 	confServer.SetSingleConfig(module, v2)
 
 	runner := testutil.StartReloader(t, module, confDir, confURL, bfeURL,
-		testutil.WithCopyFiles([]string{"mod_ai_token_auth.conf"}),
-		testutil.WithReloadFile("token_rule.data"))
+		testutil.WithCopyFiles([]string{"name_conf.data"}),
+		testutil.WithReloadFile("route_rule.data"))
 	runner.WaitForReload(t, bfeServer, 1, 5*time.Second)
 	runner.Stop()
 
-	wantPath := confDir + "_" + v2 + "/token_rule.data"
-	assert.True(t, strings.HasSuffix(filepath.ToSlash(bfeServer.LastReloadPath()), "/"+v2+"/token_rule.data") ||
+	wantPath := confDir + "_" + v2 + "/route_rule.data"
+	assert.True(t, strings.HasSuffix(filepath.ToSlash(bfeServer.LastReloadPath()), "/"+v2+"/route_rule.data") ||
 		bfeServer.LastReloadPath() == wantPath, "unexpected reload path: %s", bfeServer.LastReloadPath())
-	assert.FileExists(t, filepath.Join(confDir, "mod_ai_token_auth.conf"))
+	assert.FileExists(t, filepath.Join(confDir, "name_conf.data"))
 }
 
 func assertFileContains(t *testing.T, file, substr string) {

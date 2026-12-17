@@ -36,7 +36,7 @@
 
 ## 3 Reloaders 配置
 
-`Reloaders` 是 `map<string>Reloader` 数据类型，key 为模块名（如 `tls_conf`、`server_data_conf`、`mod_ai_token_auth`），value 为该模块的详细配置。
+`Reloaders` 是 `map<string>Reloader` 数据类型，key 为模块名（如 `tls_conf`、`server_data_conf`、`cluster_conf`），value 为该模块的详细配置。
 
 每个 Reloader 的配置如下：
 
@@ -145,15 +145,6 @@ ConfFileName    = "cluster_table.data"
 [[Reloaders.cluster_conf.NormalFileTasks]]
 ConfAPI         = "/inner-api/v1/configs/gslb_data/gslb"
 ConfFileName    = "gslb.data"
-
-# mod_ai_token_auth 模块：通过 ReloadFile 仅热加载 token_rule.data 子配置
-[Reloaders.mod_ai_token_auth]
-BFEReloadAPI    = "/reload/mod_ai_token_auth"
-ReloadFile      = "token_rule.data"
-CopyFiles       = ["token_rule.data", "mod_ai_token_auth.conf"]
-[[Reloaders.mod_ai_token_auth.NormalFileTasks]]
-ConfAPI         = "/inner-api/v1/configs/mod-api-key"
-ConfFileName    = "token_rule.data"
 
 # tls_conf 模块：ExtraFileTask 示例，自动下载服务端证书与私钥
 [Reloaders.tls_conf]
