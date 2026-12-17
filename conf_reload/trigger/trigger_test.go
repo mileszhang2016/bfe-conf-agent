@@ -19,6 +19,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"path"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -27,45 +29,70 @@ import (
 
 func TestTrigger_TriggerBFEReload(t *testing.T) {
 	tests := []struct {
-		name string
-
-		BFEReloadAPI     string
+		name             string
+		reloadFile       string
 		BFEReloadTimeout time.Duration
-
-		tmpConfDir string
-
-		cost time.Duration
-		rps  string
-
-		wantErr bool
+		cost             time.Duration
+		statusCode       int
+		rps              string
+		wantErr          bool
 	}{
 		{
-			name:             "case1_success",
+			name:             "success",
 			BFEReloadTimeout: time.Second,
 			rps:              `{"error":null}`,
-			tmpConfDir:       "mod_tls",
 		},
 		{
-			name:             "case1_fail_rsp",
+			name:             "success_with_reload_file",
+			BFEReloadTimeout: time.Second,
+			reloadFile:       "token_rule.data",
+			rps:              `{"error":""}`,
+		},
+		{
+			name:             "fail_error_rsp",
 			BFEReloadTimeout: time.Second,
 			rps:              `{"error":"some error"}`,
-			tmpConfDir:       "mod_tls",
 			wantErr:          true,
 		},
 		{
-			name:             "case1_fail_timeout",
-			BFEReloadTimeout: time.Microsecond,
-			rps:              `{"error":"some error"}`,
-			tmpConfDir:       "mod_tls",
+			name:             "fail_http_500",
+			BFEReloadTimeout: time.Second,
+			statusCode:       http.StatusInternalServerError,
+			rps:              `{"error":null}`,
 			wantErr:          true,
-			cost:             time.Millisecond,
+		},
+		{
+			name:             "fail_invalid_json",
+			BFEReloadTimeout: time.Second,
+			rps:              `{bad`,
+			wantErr:          true,
+		},
+		{
+			name:             "fail_timeout",
+			BFEReloadTimeout: time.Millisecond,
+			cost:             50 * time.Millisecond,
+			rps:              `{"error":null}`,
+			wantErr:          true,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			confDir := filepath.Join(t.TempDir(), "mod_tls")
+			version := "20260730144012"
+
 			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				wantPath := confDir + "_" + version
+				if tt.reloadFile != "" {
+					wantPath = path.Join(wantPath, tt.reloadFile)
+				}
+				if got := r.URL.Query().Get("path"); got != wantPath {
+					t.Errorf("path query = %q, want %q", got, wantPath)
+				}
 				if tt.cost > 0 {
 					time.Sleep(tt.cost)
+				}
+				if tt.statusCode != 0 {
+					w.WriteHeader(tt.statusCode)
 				}
 				fmt.Fprintln(w, tt.rps)
 			}))
@@ -73,10 +100,13 @@ func TestTrigger_TriggerBFEReload(t *testing.T) {
 
 			trigger := &Trigger{
 				c: config.TriggerConfig{
-					BFEReloadAPI: ts.URL,
+					BFEReloadAPI:     ts.URL,
+					BFEReloadTimeout: tt.BFEReloadTimeout,
+					ConfDir:          confDir,
+					ReloadFile:       tt.reloadFile,
 				},
 			}
-			if err := trigger.TriggerBFEReload(context.TODO(), tt.tmpConfDir); (err != nil) != tt.wantErr {
+			if err := trigger.TriggerBFEReload(context.Background(), version); (err != nil) != tt.wantErr {
 				t.Errorf("Trigger.TriggerBFEReload() error = %v, wantErr %v", err, tt.wantErr)
 			}
 		})

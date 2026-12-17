@@ -20,7 +20,6 @@ import (
 	"io/ioutil"
 	"os"
 	"os/exec"
-	"path"
 	"path/filepath"
 	"strings"
 )
@@ -34,7 +33,7 @@ func IsFileNotExistError(err error) bool {
 }
 
 func FileOverwrite(fileName string, content []byte) error {
-	dir := path.Dir(fileName)
+	dir := filepath.Dir(fileName)
 	_, err := os.Stat(dir)
 	if os.IsNotExist(err) {
 		if err := os.MkdirAll(dir, os.ModePerm); err != nil {
